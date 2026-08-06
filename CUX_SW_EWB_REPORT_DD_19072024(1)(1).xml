@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<dataTemplate name="CUX_SW_EWB_RPT" defaultPackage="" version="1.0">
+    <properties>
+        <property name="xml_tag_case" value="upper" />
+        <property name="debug_mode" value="on"/>
+    </properties>
+    <parameters>
+        <parameter name="P_HEADER_ID" datatype="NUMBER"/>
+    </parameters>
+    <dataQuery>
+        <sqlStatement name="Q_1">
+            <![CDATA[
+                select 
+                csh.HEADER_ID,
+                csh.EWAY_BILL_NUM  e_way_nill_Num,
+                csh.EWAY_BILL_DATE  genrated_date,
+                csh.BILL_FROM_GSTIN Bill_by,
+                csh.EWAY_VALIDITY validity_up_to,
+                csh.transport_mode, 
+                csh.distance,
+                csh.DOC_NUMBER,
+                csh.DOC_DATE,
+                csh.BILL_FROM_GSTIN,
+                csh.BILL_FROM_LEGAL_NAME,
+                replace(csh.BILL_FROM_ADDRESS1,'&','') BILL_FROM_ADDRESS1,
+                replace(csh.BILL_FROM_ADDRESS2,'&','') BILL_FROM_ADDRESS2,
+                csh.BILL_FROM_CITY,
+                csh.BILL_FROM_STATE_CODE,
+                csh.BILL_FROM_PIN_CODE,
+                csh.BILL_TO_GSTIN,
+                csh.BILL_TO_LEGAL_NAME,
+                replace(csh.BILL_TO_ADDRESS1,'&','') BILL_TO_ADDRESS1,
+                replace(csh.BILL_TO_ADDRESS2,'&','') BILL_TO_ADDRESS2,
+                csh.BILL_TO_CITY,
+                csh.BILL_TO_STATE_CODE,
+                csh.BILL_TO_PIN_CODE,
+                csh.DISP_FROM_GSTIN,
+                replace(csh.DISP_FROM_ADDRESS1,'&','') DISP_FROM_ADDRESS1,
+                replace(csh.DISP_FROM_ADDRESS2,'&','') DISP_FROM_ADDRESS2,
+                csh.DISP_FROM_CITY,
+                csh.DISP_FROM_STATE_CODE,
+                csh.DISP_FROM_PIN_CODE,
+                csh.SHIP_TO_GSTIN,
+                csh.SHIP_TO_LEGAL_NAME,
+				csh.ship_to_state_name,
+				csh.bill_to_state_name,
+				csh.DISP_FROM_STATE_NAME,
+                replace(csh.SHIP_TO_ADDRESS1,'&','') SHIP_TO_ADDRESS1,
+                replace(csh.SHIP_TO_ADDRESS2,'&','') SHIP_TO_ADDRESS2,
+                csh.SHIP_TO_CITY,
+                csh.SHIP_TO_STATE_CODE,
+                csh.SHIP_TO_PIN_CODE,
+                csh.TRANSPORTER_ID,
+                csh.TRANSPORTER_NAME,
+                csh.TRANSPORT_DOCUMENT_NUMBER,
+                csh.TRANSPORT_DOCUMENT_DATE,
+                csh.VEHICLE_NUMBER,
+				csh.ack_number,
+				csh.ack_date,
+				TO_CHAR(SYSDATE,'DD/MM/YYYY') SYSDATE_S,
+				DECODE(SUPPLY_TYPE,'S','Outward - SUPPLY') SUPPLY_TYPE,
+				csh.QR_CODE,
+				csh.EWB_QR_CODE,
+				CSH.EWAY_BILL_STATUS
+                from 
+                CUX_RST_DC_STG_HEADER csh
+                where csh.HEADER_ID = :P_HEADER_ID
+				--and ou = :P_OPERATING_UNIT
+            ]]>
+        </sqlStatement>
+    
+        <sqlStatement name="Q_2">
+            <![CDATA[
+                   select DISTINCT
+                csl.HEADER_ID HEADER_ID2,  
+                csl.HSN,
+                --TRIM(REGEXP_REPLACE(nvl((select ool.attribute2 from oe_order_lines_all ool,ra_customer_trx_all rcta,ra_customer_trx_lines_all rctl where csl.header_id = rcta.customer_trx_id and rcta.customer_trx_id = rctl.customer_trx_id and rctl.INTERFACE_LINE_ATTRIBUTE6 = ool.line_id ),csl.ITEM_NAME),'[^a-zA-Z!@#$%^&*{}\|+=1234567890:"''<>,.??]')) ITEM_NAME,--commented by rostan 6th june
+                csl.item_name,
+                (select distinct  TRIM(REGEXP_REPLACE(DESCRIPTION,'[^a-zA-Z!@#$%^&*{}\|+=1234567890:"''<>,.℃± ]')) from mtl_system_items_b where INVENTORY_ITEM_ID = csl.item_id) DESCRIPTION,
+                csl.QUANTITY,
+                NVL(csl.TAXABLE_VALUE,0) TAXABLE_VALUE,
+                csl.RATE,
+                NVL(csl.CGST_AMOUNT,0) CGST_AMOUNT,
+                NVL(csl.SGST_AMOUNT,0) SGST_AMOUNT,
+                NVL(csl.IGST_AMOUNT,0) IGST_AMOUNT,
+                NVL(csl.CESS_AMOUNT,0) CESS_AMOUNT,
+                NVL(csl.CESS_NON_ADV_AMOUNT,0) CESS_NON_ADV_AMOUNT,
+        NVL(csl.OTHER_CHARGES,0) OTHER_CHARGES,
+        NVL(csl.GROSS_AMOUNT,0) GROSS_AMOUNT,
+                NVL(csl.TAXABLE_VALUE,0) + NVL(csl.CGST_AMOUNT,0) + NVL(csl.SGST_AMOUNT,0)  + NVL(csl.IGST_AMOUNT,0) +  NVL(csl.CESS_AMOUNT,0) +  NVL(csl.CESS_NON_ADV_AMOUNT,0)TOTAL
+                from cux_rst_dc_stg_line csl,
+                --mtl_system_items_b msib,
+                CUX_RST_DC_STG_HEADER cse
+                where csl.header_id = :HEADER_ID
+                and csl.header_id =  cse.header_id
+               -- and csl.item_id = msib.INVENTORY_ITEM_ID
+               -- and msib.organization_id = cse.inv_org
+				
+				
+            ]]>
+        </sqlStatement>
+    </dataQuery>
+    
+    <dataStructure>
+        <group name="G_1" source="Q_1">
+            <element name="HEADER_ID" value="HEADER_ID"/>
+            <element name="E_WAY_NILL_NUM" value="E_WAY_NILL_NUM"/>
+            <element name="GENRATED_DATE" value="GENRATED_DATE"/>
+            <element name="BILL_BY" value="BILL_BY"/>
+            <element name="VALIDITY_UP_TO" value="VALIDITY_UP_TO"/>
+            <element name="TRANSPORT_MODE" value="TRANSPORT_MODE"/>
+            <element name="DISTANCE" value="DISTANCE"/>
+            <element name="DOC_NUMBER" value="DOC_NUMBER"/>
+            <element name="DOC_DATE" value="DOC_DATE"/>
+			<element name="ack_date" value="ack_date"/>
+			<element name="ack_number" value="ack_number"/>
+            <element name="IRN" value="IRN"/>
+            <element name="BILL_FROM_GSTIN" value="BILL_FROM_GSTIN"/>
+            <element name="BILL_FROM_LEGAL_NAME" value="BILL_FROM_LEGAL_NAME"/>
+            <element name="BILL_FROM_ADDRESS1" value="BILL_FROM_ADDRESS1"/>
+            <element name="BILL_FROM_ADDRESS2" value="BILL_FROM_ADDRESS2"/>
+            <element name="BILL_FROM_CITY" value="BILL_FROM_CITY"/>
+            <element name="BILL_FROM_STATE_CODE" value="BILL_FROM_STATE_CODE"/>
+            <element name="BILL_FROM_PIN_CODE" value="BILL_FROM_PIN_CODE"/>
+            <element name="BILL_TO_GSTIN" value="BILL_TO_GSTIN"/>
+            <element name="BILL_TO_LEGAL_NAME" value="BILL_TO_LEGAL_NAME"/>
+            <element name="BILL_TO_ADDRESS1" value="BILL_TO_ADDRESS1"/>
+            <element name="BILL_TO_ADDRESS2" value="BILL_TO_ADDRESS2"/>
+            <element name="BILL_TO_CITY" value="BILL_TO_CITY"/>
+            <element name="BILL_TO_STATE_CODE" value="BILL_TO_STATE_CODE"/>
+			<element name="BILL_TO_STATE_NAME" value="BILL_TO_STATE_NAME"/>
+            <element name="BILL_TO_PIN_CODE" value="BILL_TO_PIN_CODE"/>
+            <element name="DISP_FROM_GSTIN" value="DISP_FROM_GSTIN"/>
+            <element name="DISP_FROM_ADDRESS1" value="DISP_FROM_ADDRESS1"/>
+            <element name="DISP_FROM_ADDRESS2" value="DISP_FROM_ADDRESS2"/>
+            <element name="DISP_FROM_CITY" value="DISP_FROM_CITY"/>
+            <element name="DISP_FROM_STATE_CODE" value="DISP_FROM_STATE_CODE"/>
+			<element name="DISP_FROM_STATE_NAME" value="DISP_FROM_STATE_NAME"/>
+            <element name="DISP_FROM_PIN_CODE" value="DISP_FROM_PIN_CODE"/>
+            <element name="SHIP_TO_GSTIN" value="SHIP_TO_GSTIN"/>
+            <element name="SHIP_TO_LEGAL_NAME" value="SHIP_TO_LEGAL_NAME"/>
+            <element name="SHIP_TO_ADDRESS1" value="SHIP_TO_ADDRESS1"/>
+            <element name="SHIP_TO_ADDRESS2" value="SHIP_TO_ADDRESS2"/>
+            <element name="SHIP_TO_CITY" value="SHIP_TO_CITY"/>
+            <element name="SHIP_TO_STATE_CODE" value="SHIP_TO_STATE_CODE"/>
+			<element name="SHIP_TO_STATE_NAME" value="SHIP_TO_STATE_NAME"/>
+            <element name="SHIP_TO_PIN_CODE" value="SHIP_TO_PIN_CODE"/>
+            <element name="TRANSPORTER_ID" value="TRANSPORTER_ID"/>
+            <element name="TRANSPORTER_NAME" value="TRANSPORTER_NAME"/>
+            <element name="TRANSPORT_DOCUMENT_NUMBER" value="TRANSPORT_DOCUMENT_NUMBER"/>
+            <element name="TRANSPORT_DOCUMENT_DATE" value="TRANSPORT_DOCUMENT_DATE"/>
+            <element name="VEHICLE_NUMBER" value="VEHICLE_NUMBER"/>
+			<element name="SYSDATE_S" value="SYSDATE_S"/>
+			<element name="SUPPLY_TYPE" value="SUPPLY_TYPE"/>
+			<element name="QR_CODE" value="QR_CODE"/>
+			<element name="EWB_QR_CODE" value="EWB_QR_CODE"/>
+			<element name="EWAY_BILL_STATUS" value="EWAY_BILL_STATUS"/>
+            <group name="G_2" source="Q_2">
+                <element name="HEADER_ID2" value="HEADER_ID2"/>
+                <element name="HSN" value="HSN"/>
+                <element name="ITEM_NAME" value="ITEM_NAME"/>
+                <element name="QUANTITY" value="QUANTITY"/>
+                <element name="TAXABLE_VALUE" value="TAXABLE_VALUE"/>
+                <element name="RATE" value="RATE"/>
+                <element name="CGST_AMOUNT" value="CGST_AMOUNT"/>
+				<element name="SGST_AMOUNT" value="SGST_AMOUNT"/>
+				<element name="IGST_AMOUNT" value="IGST_AMOUNT"/>
+                <element name="CESS_AMOUNT" value="CESS_AMOUNT"/>
+                <element name="CESS_NON_ADV_AMOUNT" value="CESS_NON_ADV_AMOUNT"/>
+				<element name="OTHER_CHARGES" value="OTHER_CHARGES"/>
+				<element name="GROSS_AMOUNT" value="GROSS_AMOUNT"/>
+				<element name="TOTAL" value="TOTAL"/>
+            </group>
+        </group>
+    </dataStructure>
+</dataTemplate>

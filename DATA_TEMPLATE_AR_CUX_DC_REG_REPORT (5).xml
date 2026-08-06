@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- $Header: DATA_TEMPLATE_AR_CUX_DC_REG_REPORT.xml 115.0 2026/08/05 11:40:39 xdouser noship $ -->
+<!-- dbdrv: none -->
+
+<dataTemplate name="XXRST_DC_REG_DATA" defaultPackage="" version="1.0">
+<properties>
+	<property name="xml_tag_case" value="upper" />
+	<property name="debug_mode" value="on"/>
+</properties>
+<parameters>
+<parameter name="P_FROM_DATE" datatype="DATE"/>
+<parameter name="P_TO_DATE" datatype="DATE"/>
+</parameters>
+<dataQuery>
+<sqlStatement name="Q_1">
+<![CDATA[
+SELECT  
+FROM_ORG_CODE  ORGANIZATION_CODE,
+TO_ORG_CODE  INVENTORY,
+FROM_ORG_NAME ORGANIZATION_NAME,
+(SELECT A.ATTRIBUTE6   FROM FND_LOOKUP_VALUES A,(SELECT DESCRIPTION ,MEANING 
+FROM FND_LOOKUP_VALUES  where lookup_type LIKE 'JA_IN_STATE_CODE'    AND LANGUAGE='US')  B 
+ where lookup_type ='CUX_SW_BILL_FROM'   AND LOOKUP_CODE=A.FROM_ORG_CODE  
+ AND   A.ATTRIBUTE10=B.MEANING  AND LANGUAGE='US' ) 
+  ORGANIZATION_GSTN,
+DECODE(A.DC_TYPE ,'R','RGP','NRGP') CHALLAN_TYPE,
+DECODE(A.PROCESS_FLAG,'P','GENERATED','E','ERROR','C','CANCELLED','NOT GENERATED YET') EWAYBILL_STATUS,
+A.STATUS DC_STATUS,
+DECODE(DC_TRANSACTION_TYPE,'B2B','INVENTORY','B2C','CUSTOMER','SUPPLIER') TRANS_TYPE,
+CASE   WHEN A.DC_TRANSACTION_TYPE='B2B' THEN  (SELECT  'GSTIN'||'  :'||A.ATTRIBUTE6   FROM FND_LOOKUP_VALUES A,(SELECT DESCRIPTION ,MEANING FROM FND_LOOKUP_VALUES   WHERE LOOKUP_TYPE LIKE 'JA_IN_STATE_CODE'    AND LANGUAGE='US')  B  WHERE LOOKUP_TYPE ='CUX_SW_BILL_FROM'  
+AND LOOKUP_CODE=A.TO_ORG_CODE   AND   A.ATTRIBUTE10=B.MEANING  AND LANGUAGE='US' )  
+WHEN A.DC_TRANSACTION_TYPE='B2S'   THEN  ---(SELECT  'GSTIN :'||ATTRIBUTE1  FROM  AP_SUPPLIER_SITES_ALL  WHERE VENDOR_ID=A.TO_ORG_ID    AND VENDOR_SITE_ID=A.PARTY_SITE_ID)
+(SELECT 'GSTIN'||'  :'||PARTY_GSTIN  FROM  CUX_RST_DC_SUPPLIER_V  WHERE PARTY_ID=A.TO_ORG_ID  AND PARTY_SITE_ID=A.PARTY_SITE_ID)--added on 18-6
+ELSE 
+(SELECT HCUSA1.ATTRIBUTE1 FROM HZ_PARTIES HP ,  HZ_PARTY_SITES HPS , HZ_CUST_ACCOUNTS HCA   , HZ_CUST_ACCT_SITES_ALL  HCASA1, HZ_CUST_SITE_USES_ALL HCUSA1,  HZ_LOCATIONS HL,FND_TERRITORIES_TL  FT
+WHERE  1=1 AND  HP.PARTY_NUMBER=A.TO_ORG_CODE  AND HCUSA1.SITE_USE_ID= A.PARTY_SITE_ID
+AND HP.PARTY_ID=HPS.PARTY_ID(+)  
+AND  HP.PARTY_ID =HCA.PARTY_ID(+)
+AND HCASA1.PARTY_SITE_ID(+)=HPS.PARTY_SITE_ID
+AND HCASA1.CUST_ACCT_SITE_ID=HCUSA1.CUST_ACCT_SITE_ID(+)
+AND HL.LOCATION_ID=HPS.LOCATION_ID
+AND FT.TERRITORY_CODE=HL.COUNTRY
+AND FT.LANGUAGE='US') END INV_SUP_CUS_GSTN,
+TO_ORG_CODE INV_SUP_CUS_CODE,
+TO_NAME   INV_SUP_CUS_NAME,
+DC_NUMBER CHALLAN_NUMBER,
+/* OLD LOGIC (commented) - wrong format masks tried, actual stored format is DD-MM-YY
+TO_CHAR(TO_DATE( substr(A.DC_DATE,1,10)) ,'DD-MM-YYYY') CHALLAN_DATE,
+TO_CHAR(TO_DATE( substr(A.DC_DATE,1,10),'YYYY-MM-DD') ,'DD-MM-YYYY') CHALLAN_DATE, */
+--added by rpanwar on 05-aug-2026
+TO_CHAR(TO_DATE( substr(A.DC_DATE,1,10),'DD-MM-RR') ,'DD-MM-YYYY') CHALLAN_DATE,
+BUYER_ORDER_NUMBER BUY_OR_NUMBER,
+REMARKS,
+DC_LINE_NUM LINE_NUMBER,
+ITEM_CODE,
+ITEM_DESCRIPTION,
+UOM_CODE UOM,
+QUANTITY ISSUE_QTY,
+PRICE UNIT_PRICE,
+BASE_AMOUNT,
+TAX_CATEGORY,
+TAX_RATE,
+CGST_AMOUNT CGST,
+SGST_AMOUNT SGST,
+IGST_AMOUNT IGST,
+TAX_AMOUNT TOTAL_GST_AMOUNT,
+TOTAL_AMOUNT,
+RECVD_QTY RGP_REC_QTY,
+/* OLD LOGIC (commented) - wrong format masks tried, actual stored format is DD-MM-YY
+TO_CHAR(TO_DATE(B.RECVD_DATE ),'DD-MM-YYYY')  RGP_REC_DATE,
+TO_CHAR(TO_DATE(SUBSTR(B.RECVD_DATE,1,10),'YYYY-MM-DD'),'DD-MM-YYYY')  RGP_REC_DATE, */
+--added by rpanwar on 05-aug-2026
+TO_CHAR(TO_DATE(SUBSTR(B.RECVD_DATE,1,10),'DD-MM-RR'),'DD-MM-YYYY')  RGP_REC_DATE,
+DECODE(EWB_APPLICABLE,'Y','YES','N','NO')   EWB_APPLICABLITY, 
+(SELECT TRANSPORTER_ID  FROM CUX_RST_DC_STG_HEADER  WHERE HEADER_ID=A.DC_ID AND ROWNUM=1)  TRANS_ID,
+(SELECT TRANSPORTER_NAME  FROM CUX_RST_DC_STG_HEADER  WHERE HEADER_ID=A.DC_ID AND ROWNUM=1)  TRANS_NAME,
+(SELECT TRANSPORT_DOCUMENT_NUMBER  FROM CUX_RST_DC_STG_HEADER  WHERE HEADER_ID=A.DC_ID AND ROWNUM=1)  DISPATCH_NUM,
+(SELECT TRANSPORT_DOCUMENT_DATE  FROM CUX_RST_DC_STG_HEADER  WHERE HEADER_ID=A.DC_ID AND ROWNUM=1)  DISPATCH_DATE,
+(SELECT VEHICLE_NUMBER  FROM CUX_RST_DC_STG_HEADER  WHERE HEADER_ID=A.DC_ID AND ROWNUM=1)  VEHICLE_NUM,
+(SELECT DISTANCE  FROM CUX_RST_DC_STG_HEADER  WHERE HEADER_ID=A.DC_ID AND ROWNUM=1)  DISTANCE,
+(SELECT TRANSPORT_MODE  FROM CUX_RST_DC_STG_HEADER  WHERE HEADER_ID=A.DC_ID AND ROWNUM=1)  DISPATCH_THROUGH,
+EWB_NUMBER EWB_NUM,
+to_char (substr(A.EWB_DATE,1,10 ) ) EWB_DATE,
+(SELECT  SUBSTR(EWAY_VALIDITY,1,10) FROM  CUX_RST_DC_STG_HEADER WHERE HEADER_ID=A.DC_ID AND ROWNUM=1  )  EWB_VALIDITY,
+CASE WHEN A.DC_TRANSACTION_TYPE='B2B' THEN   
+(SELECT A.ATTRIBUTE7||' ' || A.ATTRIBUTE8||','||B.DESCRIPTION   FROM FND_LOOKUP_VALUES A,(SELECT DESCRIPTION ,MEANING 
+FROM FND_LOOKUP_VALUES  WHERE LOOKUP_TYPE LIKE 'JA_IN_STATE_CODE'    AND LANGUAGE='US')  B  WHERE LOOKUP_TYPE ='CUX_SW_BILL_FROM'   AND LOOKUP_CODE=A.TO_ORG_CODE  AND   A.ATTRIBUTE10=B.MEANING  AND LANGUAGE='US' )
+WHEN  A.DC_TRANSACTION_TYPE='B2S' THEN 
+--(SELECT ADDRESS_LINE1||', '||ADDRESS_LINE1||CITY||', '||STATE||' - '||ZIP||', '||COUNTRY   FROM  AP_SUPPLIER_SITES_ALL  WHERE VENDOR_ID=A.TO_ORG_ID    AND VENDOR_SITE_ID=A.PARTY_SITE_ID)  
+(SELECT ADDRESS1||', '||CITY||', '||STATE_NAME  FROM  CUX_RST_DC_SUPPLIER_V  WHERE PARTY_ID=A.TO_ORG_ID  AND PARTY_SITE_ID=A.PARTY_SITE_ID)
+ELSE 
+( SELECT   HL.ADDRESS1||', '||HL.CITY||', '||HL.STATE||' - '||HL.POSTAL_CODE||', '||FT.TERRITORY_SHORT_NAME  FROM  HZ_PARTIES HP ,  HZ_PARTY_SITES HPS , HZ_CUST_ACCOUNTS HCA   , HZ_CUST_ACCT_SITES_ALL  HCASA1, HZ_CUST_SITE_USES_ALL HCUSA1,HZ_LOCATIONS HL,FND_TERRITORIES_TL  FT
+WHERE   HP.PARTY_NUMBER=A.TO_ORG_CODE  AND HCUSA1.SITE_USE_ID=A.PARTY_SITE_ID
+AND HP.PARTY_ID=HPS.PARTY_ID(+)  
+AND  HP.PARTY_ID =HCA.PARTY_ID(+)
+AND HCASA1.PARTY_SITE_ID(+)=HPS.PARTY_SITE_ID
+AND HCASA1.CUST_ACCT_SITE_ID=HCUSA1.CUST_ACCT_SITE_ID(+)
+AND HL.LOCATION_ID=HPS.LOCATION_ID
+AND FT.TERRITORY_CODE=HL.COUNTRY
+AND FT.LANGUAGE='US' ) END INV_SUP_CUS_ADD,
+/* OLD LOGIC (commented) - wrong format masks tried, actual stored format is DD-MM-YY
+TO_CHAR(TO_DATE( SUBSTR(A.DURATION_OF_PROCESS,1,10)) ,'DD-MM-YYYY') DURATION,
+TO_CHAR(TO_DATE( SUBSTR(A.DURATION_OF_PROCESS,1,10),'YYYY-MM-DD') ,'DD-MM-YYYY') DURATION, */
+--added by rpanwar on 05-aug-2026
+TO_CHAR(TO_DATE( SUBSTR(A.DURATION_OF_PROCESS,1,10),'DD-MM-RR') ,'DD-MM-YYYY') DURATION,
+(SELECT  DECODE (a.process_flag ,'P','GENERATED','E','ERROR')FROM  CUX_RST_DC_STG_HEADER WHERE HEADER_ID=A.DC_ID AND ROWNUM=1  )  PR_FLAG
+
+from cux_rst_dc_header a ,cux_rst_dc_line b  
+where a.dc_id=b.dc_id
+/* ---------------------------------------------------------------------
+   OLD LOGIC (commented out) - was causing ORA-01722: invalid number
+   Reason: P_FROM_DATE / P_TO_DATE are declared as datatype="DATE" in the
+   parameter section, so XDO binds an actual DATE value, not a string.
+   Wrapping a DATE bind inside TO_DATE(:P_FROM_DATE,'YYYY/MM/DD HH24:MI:SS')
+   causes Oracle to implicitly convert the DATE to VARCHAR2 using
+   NLS_DATE_FORMAT first, which does not match the mask supplied here,
+   resulting in invalid number / format errors.
+ AND  TO_CHAR(DC_DATE,'YYYY/MM/DD') between NVL(TO_CHAR(TO_DATE( :P_FROM_DATE,'YYYY/MM/DD HH24:MI:SS') ,'YYYY/MM/DD'), TO_CHAR(DC_DATE,'YYYY/MM/DD') )
+ AND    NVL(TO_CHAR(TO_DATE( :P_TO_DATE,'YYYY/MM/DD HH24:MI:SS') ,'YYYY/MM/DD'), TO_CHAR(DC_DATE,'YYYY/MM/DD') )
+--------------------------------------------------------------------- */
+/* ---------------------------------------------------------------------
+   NOTE: DC_DATE is VARCHAR2 (not a real DATE column), confirmed by
+   ORA-00932 (expected NUMBER got DATE) when using bare TRUNC(DC_DATE).
+   TRUNC() is overloaded for DATE and NUMBER; against a VARCHAR2 column
+   Oracle resolves it as the NUMBER version, which then clashes with the
+   DATE bind on the other side of BETWEEN. Fix: explicitly convert
+   DC_DATE using the same TO_DATE(SUBSTR(...,1,10)) pattern already used
+   for CHALLAN_DATE elsewhere in this template, then TRUNC that DATE.
+--------------------------------------------------------------------- */
+/* ---------------------------------------------------------------------
+   NOTE 2: Even after fixing DC_DATE conversion, ORA-00932 (expected
+   NUMBER got DATE) persisted. Root cause: TRUNC(:P_FROM_DATE) - at
+   parse time Oracle does not know the bind variable's datatype yet,
+   and for an untyped bind, TRUNC() resolution defaults to its NUMBER
+   overload rather than its DATE overload. That NUMBER expression then
+   clashes with the DATE side of the BETWEEN comparison. Fix: explicitly
+   CAST the bind as DATE so there is zero ambiguity at parse time.
+--------------------------------------------------------------------- */
+/* ---------------------------------------------------------------------
+   NOTE 3: ORA-01861 (literal does not match format string) occurred
+   because TO_DATE(SUBSTR(DC_DATE,1,10)) had no explicit format mask -
+   Oracle was parsing it using the session's default NLS_DATE_FORMAT,
+   which does not match the actual stored format of DC_DATE
+   ('YYYY-MM-DD', as confirmed from the CP parameter format). Fix:
+   always pass an explicit format mask so this does not depend on
+   session NLS settings (which can differ across environments/sessions).
+--------------------------------------------------------------------- */
+/* ---------------------------------------------------------------------
+   NOTE 5: Data-column diagnostics came back clean (DC_DATE, RECVD_DATE,
+   DURATION_OF_PROCESS all consistently 'DD-MM-YY'), yet ORA-01861
+   persisted. Root cause traced to the PARAMETER bind itself:
+   CAST(:P_FROM_DATE AS DATE) relies on implicit string-to-date
+   conversion using the session's default NLS_DATE_FORMAT. But the
+   original concurrent request log showed the actual incoming parameter
+   value as the literal string '2026/01/07 00:00:00' - which does not
+   match the session default mask. Fix: convert the bind explicitly
+   using TO_DATE with the exact format confirmed from that log, instead
+   of relying on CAST's implicit conversion.
+--------------------------------------------------------------------- */
+--added by rpanwar on 05-aug-2026
+AND TRUNC(TO_DATE(SUBSTR(A.DC_DATE,1,10),'DD-MM-RR')) BETWEEN NVL(TRUNC(TO_DATE(:P_FROM_DATE,'YYYY/MM/DD HH24:MI:SS')), TRUNC(TO_DATE(SUBSTR(A.DC_DATE,1,10),'DD-MM-RR')))
+                                                           AND NVL(TRUNC(TO_DATE(:P_TO_DATE,'YYYY/MM/DD HH24:MI:SS')), TRUNC(TO_DATE(SUBSTR(A.DC_DATE,1,10),'DD-MM-RR')))
+ORDER BY A.DC_ID,B.DC_LINE_NUM ASC	
+	]]>
+</sqlStatement>
+
+<sqlStatement name="Q_2">
+<![CDATA[
+ SELECT
+ /* ---------------------------------------------------------------------
+    OLD LOGIC (commented out) - same DATE-bind double-conversion issue
+    :P_FROM_DATE / :P_TO_DATE are DATE binds; substr()+TO_DATE() on them
+    is invalid and would raise ORA-01722 once this statement executes.
+ TO_CHAR(TO_DATE(substr(:P_FROM_DATE,1,10) ,'YYYY/MM/DD'),'DD-MON-YYYY')   FROM_DATE,
+ TO_CHAR(TO_DATE(substr(:P_TO_DATE,1,10) ,'YYYY/MM/DD'),'DD-MON-YYYY')   TO_DATE
+ --------------------------------------------------------------------- */
+ --added by rpanwar on 05-aug-2026
+ TO_CHAR(NVL(TO_DATE(:P_FROM_DATE,'YYYY/MM/DD HH24:MI:SS'), SYSDATE),'DD-MON-YYYY')   FROM_DATE,
+ TO_CHAR(NVL(TO_DATE(:P_TO_DATE,'YYYY/MM/DD HH24:MI:SS'), SYSDATE),'DD-MON-YYYY')   TO_DATE
+ FROM DUAL
+ ]]>
+ </sqlStatement>
+
+</dataQuery>
+<dataStructure>
+<group name="G_1" source="Q_1">
+<element name="ORGANIZATION_CODE" dataType="varchar2" value="ORGANIZATION_CODE"/>  
+<element name="INVENTORY" dataType="varchar2" value="INVENTORY"/> 
+<element name="ORGANIZATION_NAME" dataType="varchar2" value="ORGANIZATION_NAME"/> 
+<element name="ORGANIZATION_GSTN" dataType="varchar2" value="ORGANIZATION_GSTN"/> 
+<element name="CHALLAN_TYPE" dataType="varchar2" value="CHALLAN_TYPE"/>  
+<element name="TRANS_TYPE" dataType="varchar2" value="TRANS_TYPE"/>
+<element name="INV_SUP_CUS_GSTN" dataType="varchar2" value="INV_SUP_CUS_GSTN"/>
+<element name="INV_SUP_CUS_CODE" dataType="varchar2" value="INV_SUP_CUS_CODE"/> 
+<element name="INV_SUP_CUS_NAME" dataType="varchar2" value="INV_SUP_CUS_NAME"/> 
+<element name="CHALLAN_NUMBER" dataType="varchar2" value="CHALLAN_NUMBER"/>  
+<element name="CHALLAN_DATE" dataType="varchar2" value="CHALLAN_DATE"/> 
+<element name="BUY_OR_NUMBER" dataType="varchar2" value="BUY_OR_NUMBER"/>
+<element name="REMARKS" dataType="varchar2" value="REMARKS"/>
+<element name="LINE_NUMBER" dataType="varchar2" value="LINE_NUMBER"/>  
+<element name="ITEM_CODE" dataType="varchar2" value="ITEM_CODE"/>     
+<element name="ITEM_DESCRIPTION" dataType="varchar2" value="ITEM_DESCRIPTION"/>   
+<element name="UOM" dataType="varchar2" value="UOM"/>
+<element name="ISSUE_QTY" dataType="varchar2" value="ISSUE_QTY"/>  
+<element name="UNIT_PRICE" dataType="varchar2" value="UNIT_PRICE"/>    
+<element name="BASE_AMOUNT" dataType="varchar2" value="BASE_AMOUNT"/>
+<element name="TAX_CATEGORY" dataType="varchar2" value="TAX_CATEGORY"/>  
+<element name="TAX_RATE" dataType="varchar2" value="TAX_RATE"/>
+<element name="CGST" dataType="varchar2" value="CGST"/>  
+<element name="SGST" dataType="varchar2" value="SGST"/>   
+<element name="IGST" dataType="varchar2" value="IGST"/>
+<element name="TOTAL_GST_AMOUNT" dataType="varchar2" value="TOTAL_GST_AMOUNT"/>
+<element name="TOTAL_AMOUNT" dataType="varchar2" value="TOTAL_AMOUNT"/>
+<element name="RGP_REC_QTY" dataType="varchar2" value="RGP_REC_QTY"/>   
+<element name="RGP_REC_DATE" dataType="varchar2" value="RGP_REC_DATE"/> 
+<element name="EWB_APPLICABLITY" dataType="varchar2" value="EWB_APPLICABLITY"/>    
+<element name="TRANS_ID" dataType="varchar2" value="TRANS_ID"/>
+<element name="TRANS_NAME" dataType="varchar2" value="TRANS_NAME"/>  
+<element name="DISPATCH_NUM" dataType="varchar2" value="DISPATCH_NUM"/>
+<element name="DISPATCH_DATE" dataType="varchar2" value="DISPATCH_DATE"/>  
+<element name="VEHICLE_NUM" dataType="varchar2" value="VEHICLE_NUM"/>   
+<element name="DISTANCE" dataType="varchar2" value="DISTANCE"/>
+<element name="DISPATCH_THROUGH" dataType="varchar2" value="DISPATCH_THROUGH"/>
+<element name="EWB_NUM" dataType="varchar2" value="EWB_NUM"/>
+<element name="EWB_DATE" dataType="varchar2" value="EWB_DATE"/>   
+<element name="EWB_VALIDITY" dataType="varchar2" value="EWB_VALIDITY"/> 
+<element name="INV_SUP_CUS_ADD" dataType="varchar2" value="INV_SUP_CUS_ADD"/> 
+<element name="DURATION" dataType="varchar2" value="DURATION"/>
+<element name="PR_FLAG" dataType="varchar2" value="PR_FLAG"/>
+<element name="EWAYBILL_STATUS" dataType="varchar2" value="EWAYBILL_STATUS"/> 
+<element name="STATUS" dataType="varchar2" value="DC_STATUS"/> 
+</group>
+<group name="G_2" source="Q_2">
+<element name="FROM_DATE" dataType="varchar2" value="FROM_DATE"/>   
+<element name="TO_DATE" dataType="varchar2" value="TO_DATE"/>
+</group>
+</dataStructure>
+</dataTemplate>
